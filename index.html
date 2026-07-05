@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Mazo Mayor — Probabilidad y Valor Posicional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12172b;
+    --surface:#1b2140;
+    --surface-2:#242c52;
+    --ink:#f4f1e8;
+    --ink-dim:#aab0d6;
+    --gold:#e8a944;
+    --gold-dim:#8a6a2f;
+    --teal:#2fb6a4;
+    --coral:#e2574c;
+    --line:#343d6e;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 10%, #1c2450 0%, transparent 45%),
+      radial-gradient(circle at 85% 90%, #1a2b4a 0%, transparent 50%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100vh;
+    padding:28px 16px 60px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .wrap{width:100%; max-width:720px;}
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:900;
+    font-size:clamp(40px,8vw,64px);
+    margin:10px 0 6px;
+    letter-spacing:-0.01em;
+    text-align:center;
+    background:linear-gradient(100deg, var(--gold) 20%, var(--teal) 80%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow:0 6px 30px rgba(232,169,68,.25);
+  }
+
+  .andean-rule{
+    height:6px;
+    width:100%;
+    margin:0 0 26px;
+    background: repeating-linear-gradient(90deg,
+      var(--teal) 0 10px, transparent 10px 14px,
+      var(--gold) 14px 24px, transparent 24px 28px);
+    border-radius:4px;
+    opacity:.85;
+  }
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px;
+    margin-bottom:20px;
+  }
+  .panel h2{
+    font-family:'Fraunces', serif;
+    font-size:20px;
+    margin:0 0 14px;
+    color:var(--ink);
+  }
+
+  label{font-size:13px; color:var(--ink-dim); display:block; margin-bottom:6px;}
+  input[type=number], input[type=text]{
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:10px 12px;
+    border-radius:8px;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:15px;
+    width:100%;
+  }
+  input:focus{outline:2px solid var(--gold); outline-offset:1px;}
+
+  .player-rows{display:flex; flex-direction:column; gap:10px; margin:14px 0;}
+  .player-row{display:flex; gap:10px; align-items:center;}
+  .player-row span{
+    font-family:'JetBrains Mono', monospace;
+    color:var(--gold);
+    width:26px;
+    font-size:13px;
+  }
+
+  button{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:15px;
+    border:none;
+    border-radius:9px;
+    padding:12px 20px;
+    cursor:pointer;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  button:active{transform:scale(0.96);}
+  button:disabled{opacity:.35; cursor:not-allowed;}
+  .btn-primary{background:var(--gold); color:#1a1300;}
+  .btn-primary:hover:not(:disabled){filter:brightness(1.08);}
+  .btn-ghost{background:transparent; color:var(--ink-dim); border:1px solid var(--line);}
+  .btn-ghost:hover{color:var(--ink); border-color:var(--gold);}
+  .btn-teal{background:var(--teal); color:#082420;}
+
+  .add-remove{display:flex; gap:8px; margin-top:4px;}
+  .add-remove button{padding:8px 14px; font-size:13px;}
+
+  /* ---- GAME SCREEN ---- */
+  .status-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-bottom:18px; flex-wrap:wrap; gap:8px;
+  }
+  .round-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--teal);
+    letter-spacing:.06em;
+    text-transform:uppercase;
+  }
+  .turn-name{
+    font-family:'Fraunces', serif;
+    font-size:24px;
+    font-weight:700;
+  }
+
+  .deck-area{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+    padding:20px 0 8px;
+  }
+
+  .card-back, .card-face{
+    width:180px;
+    height:252px;
+    border-radius:16px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);
+  }
+  .card-back{
+    background:
+      repeating-linear-gradient(45deg, var(--surface-2) 0 10px, #1a2148 10px 20px);
+    border:3px solid var(--gold-dim);
+    cursor:pointer;
+    transition:transform .15s ease;
+    position:relative;
+    overflow:hidden;
+  }
+  .card-back::before{
+    content:"";
+    position:absolute;
+    inset:10px;
+    border:2px dashed var(--gold-dim);
+    border-radius:10px;
+    opacity:.6;
+  }
+  .card-back:hover{transform:translateY(-6px) rotate(-1deg);}
+  .card-back::after{
+    content:"?";
+    font-family:'Fraunces', serif;
+    font-size:80px;
+    font-weight:900;
+    color:var(--gold);
+    opacity:.6;
+  }
+  .card-face{
+    background:linear-gradient(160deg, var(--surface-2), var(--surface));
+    border:3px solid var(--teal);
+    font-family:'JetBrains Mono', monospace;
+    font-size:130px;
+    font-weight:700;
+    color:var(--ink);
+    text-shadow:0 0 28px rgba(47,182,164,.55);
+    animation:flipin .4s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes flipin{
+    from{ transform: rotateY(90deg) scale(.7); opacity:0;}
+    to{ transform: rotateY(0) scale(1); opacity:1;}
+  }
+  @keyframes popglow{
+    0%{ transform:scale(.4); opacity:0; }
+    60%{ transform:scale(1.12); opacity:1; }
+    100%{ transform:scale(1); opacity:1; }
+  }
+
+  .hint{font-size:13px; color:var(--ink-dim); text-align:center; max-width:420px;}
+
+  .slot-picker{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+  .slot-btn{
+    background:var(--surface-2);
+    border:2px solid var(--line);
+    color:var(--ink);
+    min-width:92px;
+    padding:14px 8px;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+  }
+  .slot-btn .lbl{font-size:11px; letter-spacing:.08em; color:var(--ink-dim); text-transform:uppercase;}
+  .slot-btn .val{font-family:'JetBrains Mono', monospace; font-size:30px; font-weight:700;}
+  .slot-btn:hover:not(:disabled){border-color:var(--gold);}
+  .slot-btn.chosen{border-color:var(--teal); background:#123330;}
+
+  /* ---- BIG LIVE NUMBER BUILDER ---- */
+  .big-number{
+    display:flex;
+    gap:14px;
+    justify-content:center;
+    margin:8px 0 4px;
+  }
+  .big-box{
+    width:80px;
+    height:104px;
+    border-radius:14px;
+    background:var(--surface-2);
+    border:3px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+  }
+  .big-box .lbl{
+    font-size:9px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    text-align:center;
+  }
+  .big-box .val{
+    font-family:'JetBrains Mono', monospace;
+    font-size:46px;
+    font-weight:700;
+    color:var(--ink-dim);
+    line-height:1;
+  }
+  .big-box.filled{
+    border-color:var(--gold);
+    background:linear-gradient(160deg, #2a2140, var(--surface-2));
+  }
+  .big-box.filled .val{
+    color:var(--gold);
+    animation:popglow .4s ease;
+  }
+  .big-box.just-placed{
+    border-color:var(--teal);
+  }
+  .big-box.just-placed .val{ color:var(--teal); }
+
+  /* ---- SCOREBOARD ---- */
+  table{width:100%; border-collapse:collapse; margin-top:6px;}
+  th, td{
+    padding:10px 8px;
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+    border-bottom:1px solid var(--line);
+  }
+  th{color:var(--ink-dim); font-size:11px; text-transform:uppercase; letter-spacing:.06em; font-weight:500;}
+  td.name{
+    text-align:left;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    color:var(--ink);
+  }
+  tr.active-row td.name{color:var(--gold);}
+  td.empty{color:var(--ink-dim); opacity:.4;}
+  td.total{color:var(--teal); font-weight:700; font-size:22px;}
+
+  .winner-row td{color:var(--gold) !important; font-weight:700;}
+  .winner-row td.total{color:var(--gold) !important; font-size:26px;}
+
+  .end-title{
+    font-family:'Fraunces', serif;
+    font-size:44px;
+    font-weight:900;
+    text-align:center;
+    margin-bottom:8px;
+    animation:popglow .5s ease;
+  }
+  .end-sub{text-align:center; color:var(--ink-dim); font-size:16px; margin-bottom:26px;}
+  .trophy-name{color:var(--gold); font-family:'Fraunces', serif; font-size:22px; font-weight:700;}
+
+  .hidden{display:none !important;}
+  .footer-note{font-size:12px; color:var(--ink-dim); text-align:center; margin-top:8px; opacity:.7;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>El Mazo Mayor</h1>
+  <div class="andean-rule"></div>
+
+  <!-- SETUP -->
+  <div id="setup" class="panel">
+    <h2>1. Arma la partida</h2>
+    <label for="numPlayers">Cantidad de jugadores</label>
+    <div class="add-remove">
+      <button class="btn-ghost" id="decP">−</button>
+      <input type="number" id="numPlayers" value="2" min="2" max="10" style="text-align:center; max-width:70px;">
+      <button class="btn-ghost" id="incP">+</button>
+    </div>
+    <div class="player-rows" id="playerRows"></div>
+    <button class="btn-primary" id="startBtn" style="margin-top:10px;">Comenzar partida →</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="panel hidden">
+    <div class="status-row">
+      <span class="round-tag" id="roundTag">Ronda 1 de 4</span>
+      <span class="round-tag" id="probTag">P(cada cifra) = 1/10</span>
+    </div>
+    <div class="turn-name" id="turnName">Turno de: —</div>
+
+    <div class="deck-area">
+      <div id="cardZone">
+        <div class="card-back" id="cardBack"></div>
+      </div>
+      <p class="hint" id="hintText">Toca la carta para sacar una cifra al azar. Cada valor (0 al 9) tiene exactamente la misma probabilidad de salir, sin importar lo que ya haya salido antes.</p>
+      <div class="big-number" id="bigNumber"></div>
+      <div class="slot-picker hidden" id="slotPicker"></div>
+    </div>
+  </div>
+
+  <!-- SCOREBOARD -->
+  <div id="scorePanel" class="panel hidden">
+    <h2>Tablero en vivo</h2>
+    <table>
+      <thead>
+        <tr><th style="text-align:left;">Jugador</th><th>UM</th><th>C</th><th>D</th><th>U</th><th>Número</th></tr>
+      </thead>
+      <tbody id="scoreBody"></tbody>
+    </table>
+  </div>
+
+  <!-- END -->
+  <div id="end" class="panel hidden">
+    <div class="end-title" id="endTitle">🏆 ¡Fin de la partida! 🏆</div>
+    <div class="end-sub" id="endSub"></div>
+    <table>
+      <thead>
+        <tr><th style="text-align:left;">Puesto</th><th style="text-align:left;">Jugador</th><th>UM</th><th>C</th><th>D</th><th>U</th><th>Número</th></tr>
+      </thead>
+      <tbody id="endBody"></tbody>
+    </table>
+    <div style="text-align:center; margin-top:20px;">
+      <button class="btn-teal" id="replayBtn">Jugar de nuevo</button>
+    </div>
+  </div>
+
+  <p class="footer-note">Dinámica de aula · probabilidad clásica y sistema de numeración decimal</p>
+</div>
+
+<script>
+const SLOTS = ['UM','C','D','U'];
+const SLOT_LABEL = {UM:'Unidad de Millar', C:'Centenas', D:'Decenas', U:'Unidades'};
+
+let players = [];
+let order = [];        // flattened turn order: [{round, playerIdx}, ...]
+let turnPointer = 0;
+let currentDigit = null;
+
+const numPlayersInput = document.getElementById('numPlayers');
+const playerRows = document.getElementById('playerRows');
+const setupPanel = document.getElementById('setup');
+const gamePanel = document.getElementById('game');
+const scorePanel = document.getElementById('scorePanel');
+const endPanel = document.getElementById('end');
+
+function renderPlayerInputs(){
+  const n = parseInt(numPlayersInput.value);
+  playerRows.innerHTML = '';
+  for(let i=0;i<n;i++){
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `<span>${i+1}.</span><input type="text" placeholder="Nombre del jugador ${i+1}" id="pname-${i}">`;
+    playerRows.appendChild(row);
+  }
+}
+document.getElementById('incP').onclick = ()=>{
+  numPlayersInput.value = Math.min(10, parseInt(numPlayersInput.value)+1);
+  renderPlayerInputs();
+};
+document.getElementById('decP').onclick = ()=>{
+  numPlayersInput.value = Math.max(2, parseInt(numPlayersInput.value)-1);
+  renderPlayerInputs();
+};
+numPlayersInput.addEventListener('change', renderPlayerInputs);
+renderPlayerInputs();
+
+document.getElementById('startBtn').onclick = () => {
+  const n = parseInt(numPlayersInput.value);
+  players = [];
+  for(let i=0;i<n;i++){
+    const val = document.getElementById(`pname-${i}`).value.trim();
+    players.push({ name: val || `Jugador ${i+1}`, slots: {UM:null, C:null, D:null, U:null} });
+  }
+  // build round-robin order: 4 rounds (UM, C, D, U), all players each round
+  order = [];
+  for(let r=1;r<=4;r++){
+    for(let p=0;p<players.length;p++){
+      order.push({round:r, playerIdx:p});
+    }
+  }
+  turnPointer = 0;
+  setupPanel.classList.add('hidden');
+  gamePanel.classList.remove('hidden');
+  scorePanel.classList.remove('hidden');
+  renderScoreboard();
+  nextTurn();
+};
+
+function renderBigNumber(playerIdx, justPlacedSlot){
+  const p = players[playerIdx];
+  const box = document.getElementById('bigNumber');
+  box.innerHTML = '';
+  SLOTS.forEach(s => {
+    const has = p.slots[s] !== null;
+    const div = document.createElement('div');
+    div.className = 'big-box' + (has ? ' filled' : '') + (s === justPlacedSlot ? ' just-placed' : '');
+    div.innerHTML = `<span class="lbl">${SLOT_LABEL[s]}</span><span class="val">${has ? p.slots[s] : '·'}</span>`;
+    box.appendChild(div);
+  });
+}
+
+function nextTurn(){
+  if(turnPointer >= order.length){
+    finishGame();
+    return;
+  }
+  const {round, playerIdx} = order[turnPointer];
+  document.getElementById('roundTag').textContent = `Ronda ${round} de 4`;
+  document.getElementById('turnName').textContent = `Turno de: ${players[playerIdx].name}`;
+  currentDigit = null;
+  document.getElementById('hintText').textContent = 'Toca la carta para sacar una cifra al azar. Cada valor (0 al 9) tiene exactamente la misma probabilidad de salir, sin importar lo que ya haya salido antes.';
+  document.getElementById('slotPicker').classList.add('hidden');
+  document.getElementById('slotPicker').innerHTML = '';
+  document.getElementById('cardZone').innerHTML = '<div class="card-back" id="cardBack"></div>';
+  document.getElementById('cardBack').onclick = drawCard;
+  renderBigNumber(playerIdx, null);
+  renderScoreboard();
+}
+
+function drawCard(){
+  currentDigit = Math.floor(Math.random()*10); // 0-9, probabilidad uniforme 1/10 con reposición
+  document.getElementById('cardZone').innerHTML = `<div class="card-face">${currentDigit}</div>`;
+  document.getElementById('hintText').textContent = `Salió el ${currentDigit}. Decide en qué casilla lo ubicas: una vez elegida, queda fija.`;
+  const {playerIdx} = order[turnPointer];
+  const p = players[playerIdx];
+  const picker = document.getElementById('slotPicker');
+  picker.innerHTML = '';
+  SLOTS.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'slot-btn';
+    const taken = p.slots[s] !== null;
+    btn.disabled = taken;
+    btn.innerHTML = `<span class="lbl">${SLOT_LABEL[s]}</span><span class="val">${taken ? p.slots[s] : '—'}</span>`;
+    btn.onclick = () => placeDigit(s);
+    picker.appendChild(btn);
+  });
+  picker.classList.remove('hidden');
+}
+
+function placeDigit(slot){
+  const {playerIdx} = order[turnPointer];
+  players[playerIdx].slots[slot] = currentDigit;
+  renderBigNumber(playerIdx, slot);
+  turnPointer++;
+  renderScoreboard();
+  setTimeout(nextTurn, 550);
+}
+
+function finalNumber(p){
+  const um = p.slots.UM ?? 0, c = p.slots.C ?? 0, d = p.slots.D ?? 0, u = p.slots.U ?? 0;
+  return um*1000 + c*100 + d*10 + u;
+}
+
+function renderScoreboard(){
+  const body = document.getElementById('scoreBody');
+  body.innerHTML = '';
+  const activeIdx = (turnPointer < order.length) ? order[turnPointer].playerIdx : -1;
+  players.forEach((p, idx) => {
+    const tr = document.createElement('tr');
+    if(idx === activeIdx) tr.className = 'active-row';
+    const cellVal = v => v === null ? '<td class="empty">–</td>' : `<td>${v}</td>`;
+    const complete = p.slots.UM !== null && p.slots.C !== null && p.slots.D !== null && p.slots.U !== null;
+    tr.innerHTML = `
+      <td class="name">${p.name}</td>
+      ${cellVal(p.slots.UM)}
+      ${cellVal(p.slots.C)}
+      ${cellVal(p.slots.D)}
+      ${cellVal(p.slots.U)}
+      <td class="total">${complete ? finalNumber(p) : '–'}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function finishGame(){
+  gamePanel.classList.add('hidden');
+  const ranked = players.map(p => ({...p, total: finalNumber(p)}))
+                         .sort((a,b) => b.total - a.total);
+  const maxTotal = ranked[0].total;
+  const winners = ranked.filter(p => p.total === maxTotal).map(p => p.name);
+
+  document.getElementById('endSub').innerHTML = winners.length > 1
+    ? `Empate entre <span class="trophy-name">${winners.join(', ')}</span> con ${maxTotal} puntos.`
+    : `Gana <span class="trophy-name">${winners[0]}</span> con el número ${maxTotal}.`;
+
+  const body = document.getElementById('endBody');
+  body.innerHTML = '';
+  ranked.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    if(p.total === maxTotal) tr.className = 'winner-row';
+    tr.innerHTML = `
+      <td class="name">${i+1}°</td>
+      <td class="name">${p.name}</td>
+      <td>${p.slots.UM}</td>
+      <td>${p.slots.C}</td>
+      <td>${p.slots.D}</td>
+      <td>${p.slots.U}</td>
+      <td class="total">${p.total}</td>
+    `;
+    body.appendChild(tr);
+  });
+
+  endPanel.classList.remove('hidden');
+}
+
+document.getElementById('replayBtn').onclick = () => {
+  endPanel.classList.add('hidden');
+  scorePanel.classList.add('hidden');
+  setupPanel.classList.remove('hidden');
+};
+</script>
+</body>
+</html>
